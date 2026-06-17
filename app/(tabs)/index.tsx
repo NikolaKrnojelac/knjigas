@@ -1,98 +1,156 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import ListCard from "@/components/ListCard";
+import { FAKE_LISTS } from "@/lib/fakeLists";
+import { FlashList } from "@shopify/flash-list";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import BookCard from "../../components/BookCard";
+import ReviewCard from "../../components/BookReview";
+import FeaturedBook from "../../components/FeaturedBook";
+import { Book, fetchPopularBooks } from "../../lib/GoogleAPI";
+import { FAKE_REVIEWS } from "../../lib/fakeReviews";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type Tab = "books" | "reviews" | "lists";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [books, setBooks] = useState<Book[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<Tab>("books");
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const router = useRouter();
+
+  useEffect(() => {
+    fetchPopularBooks()
+      .then((data) => setBooks(data))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const featured = books[0];
+  const grid = books.slice(1);
+
+  return (
+    <ScrollView
+      className="flex-1 bg-bg"
+      contentContainerStyle={{ paddingBottom: 32 }}
+    >
+      {/* Header */}
+      <View className="items-center pt-16 pb-2">
+        <Text className="text-text-muted font-serif font-bold text-2xl tracking-widest">
+          knjigaš
+        </Text>
+      </View>
+
+      {/* Tab switcher */}
+      <View className="flex-row bg-surface rounded-full mx-4 mt-1 mb-3 p-1">
+        <Pressable
+          onPress={() => setActiveTab("books")}
+          className={`flex-1 py-2 rounded-full items-center ${activeTab === "books" ? "bg-rosa" : ""}`}
+        >
+          <Text
+            className={
+              activeTab === "books"
+                ? "text-text font-bold"
+                : "text-text-muted font-bold"
+            }
+          >
+            Books
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setActiveTab("reviews")}
+          className={`flex-1 py-2 rounded-full items-center ${activeTab === "reviews" ? "bg-rosa" : ""}`}
+        >
+          <Text
+            className={
+              activeTab === "reviews"
+                ? "text-text font-bold"
+                : "text-text-muted font-bold"
+            }
+          >
+            Reviews
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setActiveTab("lists")}
+          className={`flex-1 py-2 rounded-full items-center ${activeTab === "lists" ? "bg-rosa" : ""}`}
+        >
+          <Text
+            className={
+              activeTab === "lists"
+                ? "text-text font-bold"
+                : "text-text-muted font-bold"
+            }
+          >
+            Lists
+          </Text>
+        </Pressable>
+      </View>
+
+      {loading && (
+        <ActivityIndicator color="#D4617A" size="large" className="mt-10" />
+      )}
+
+      {/* Books tab */}
+      {!loading && activeTab === "books" && featured && (
+        <>
+          <Text className="text-text-muted font-bold text-2xl px-4 mb-3 mt-2">
+            Popular this week
+          </Text>
+          <FeaturedBook book={featured} rank={1} />
+        </>
+      )}
+
+      {!loading && activeTab === "books" && grid.length > 0 && (
+        <View style={{ minHeight: 2 }} className="mx-4">
+          <FlashList
+            data={grid}
+            keyExtractor={(item) => item.id}
+            numColumns={3}
+            scrollEnabled={false}
+            renderItem={({ item }) => (
+              <View className="p-1">
+                <BookCard book={item} />
+              </View>
+            )}
+          />
+        </View>
+      )}
+
+      {/* Reviews tab */}
+      {activeTab === "reviews" && (
+        <View className="">
+          <Text className="text-text-muted font-bold text-2xl px-4 mb-3 mt-2">
+            Popular this week
+          </Text>
+          {FAKE_REVIEWS.map((review) => (
+            <ReviewCard key={review.id} review={review} />
+          ))}
+        </View>
+      )}
+
+      {/* Lists tab */}
+      {activeTab === "lists" && (
+        <View className="">
+          <Text className="text-text-muted font-bold text-2xl px-4 mb-3 mt-2">
+            Popular this week
+          </Text>
+          {FAKE_LISTS.map((list) => (
+            <ListCard
+              key={list.id}
+              title={list.title}
+              author={list.author}
+              description={list.description}
+              books={list.books}
+            />
+          ))}
+        </View>
+      )}
+    </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
